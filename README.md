@@ -10,6 +10,8 @@ Annotate all the bacterial RNA in your genome
 
 ## Description
 
+<img src="barrnap-logo.png" alt="Barrnap logo" height="64"/>
+
 Barrnap is an annotation tool for identifying
 RNA features in microbial genomes (bacteria,
 arhchea, fungi). It can find:
