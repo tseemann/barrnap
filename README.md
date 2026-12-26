@@ -4,7 +4,8 @@
 [![Conda](https://img.shields.io/conda/dn/bioconda/barrnap.svg)](https://anaconda.org/bioconda/barrnap)
 [![Language: Perl 5](https://img.shields.io/badge/Language-Perl%205-blue.svg)](https://www.perl.org/)
 
-<img src="barrnap-logo.jpg" alt="Barrnap logo" align='left' height="64"/>
+<img src="barrnap-logo.jpg" alt="Barrnap logo" align='left' height="128"/>
+<br>
 
 Annotate all the bacterial RNA in your genome
 
