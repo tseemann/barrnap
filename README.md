@@ -5,7 +5,7 @@
 [![Language: Perl 5](https://img.shields.io/badge/Language-Perl%205-blue.svg)](https://www.perl.org/)
 
 <img src="barrnap-logo.jpg" alt="Barrnap logo" align='left' height="128"/>
-<br>
+<br clear="all">
 
 Annotate all the bacterial RNA in your genome
 
