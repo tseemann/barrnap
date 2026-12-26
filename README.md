@@ -4,13 +4,11 @@
 [![Conda](https://img.shields.io/conda/dn/bioconda/barrnap.svg)](https://anaconda.org/bioconda/barrnap)
 [![Language: Perl 5](https://img.shields.io/badge/Language-Perl%205-blue.svg)](https://www.perl.org/)
 
-# Barrnap
+<img src="barrnap-logo.jpg" alt="Barrnap logo" align='left' height="64"/>
 
 Annotate all the bacterial RNA in your genome
 
 ## Description
-
-<img src="barrnap-logo.png" alt="Barrnap logo" height="64"/>
 
 Barrnap is an annotation tool for identifying
 RNA features in microbial genomes (bacteria,
