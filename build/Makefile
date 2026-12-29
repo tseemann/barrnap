@@ -1,4 +1,4 @@
-# Buld barrnap CMs and HMMs
+# Build barrnap CMs and HMMs
 
 MAKEFLAGS += --warn-undefined-variables
 

@@ -16,7 +16,7 @@ use FindBin;
 
 my $VERSION = "1.10.5";
 my $EXE = $FindBin::RealScript;
-my $DESC = "Rapid microbial RNA annotationn";
+my $DESC = "Rapid microbial RNA annotation";
 my $AUTHOR = 'Torsten Seemann';
 my $URL = 'https://github.com/tseemann/barrnap';
 my $DEFAULT_DBDIR = path("$FindBin::RealBin/../db")->realpath;
@@ -71,7 +71,7 @@ $evalue > 0 or err("Invalid --evalue $evalue");
 #$reject > 0 or err("Invalid --reject cutoff $reject");
 
 exists $KINGDOM{$kingdom} or
-  err("Imvalid --kingdom '$kingdom'. CHoose from: @KINGDOM");
+  err("Invalid --kingdom '$kingdom'. Choose from: @KINGDOM");
 
 if ($gcode eq 'auto' or not $gcode) {
   $gcode = $GCODE{$kingdom};
@@ -165,7 +165,7 @@ msg("Done.");
 
 #----------------------------------------------------------------------
 sub rbs_spacer_length {
-  my($s) = @_; # pyrodgial rbs_spacer
+  my($s) = @_; # pyrodigal rbs_spacer
   return $s =~ m/(\d+)bp/ ? $1 : 0;
 }
 #----------------------------------------------------------------------
@@ -270,14 +270,14 @@ sub find_terminators {
     elsif (m/^\s*TERM\s+/) {
       # FIXME - we need to collate all the hits
       # and choose the best one in each section
-      # they ar ein coord order not in score order
+      # they are in coord order not in score order
       my(undef,@x) = split ' ';
       my $term = [
         $seqid, $ttver, 'terminator',
         min($x[1], $x[3]),
         max($x[1], $x[3]),
         $x[6], # score
-        $x[4], # straind
+        $x[4], # strand
         $DOT,  # phase
         'product=Rho-independent terminator',      
       ];
@@ -329,7 +329,7 @@ sub find_genes {
 
   my @term = find_terminators($fasta, \@cds);
   
-  # nake a CDS for each mRNA
+  # make a CDS for each mRNA
   for my $i (0 .. $#cds) { 
     # vvv NFI why i did this originally
     #$mrna[$i][ATTR] = ''; # blank out mRNA attrs
@@ -351,7 +351,7 @@ sub find_genes {
   );
   # K12_1 (# 337 # 2799 # 1 # ID=1_1;partial=00;start_type=ATG;rbs_motif=GGAG/GAGG;rbs_spacer=5-10bp;gc_cont=0.531)
   # 2.62e-119
-  # sP:P0ABQ4 Dihydrofolate reductasee
+  # sp:P0ABQ4 Dihydrofolate reductase
   foreach ( path($bls)->lines({chomp=>1}) ) {
     #dbg("DIAMOND: $_");
     my($qid,$score,$stitle) = split m/\t/;
@@ -368,7 +368,7 @@ sub find_genes {
     msg("Annotated CDS: $prod");
   }
 
-  # FInd sig_pep in the predicted proteins
+  # Find sig_pep in the predicted proteins
   my @sigpep;
   my $zig = "$EXE.ziggypep.tsv";
   my $zp_ver = ziggypep_version();
@@ -399,7 +399,7 @@ sub gff_add_ids {
   my($feats) = @_;
   my %count;
   for my $f (@$feats) {
-    my $nv = $f->[ATTR]; # tagsin last column
+    my $nv = $f->[ATTR]; # tags in last column
     my $t = $nv =~ m/Name=([^;]+)/ ? $1 : $f->[2];
     $t =~ s/\s/_/g;
     $count{$t}++; 
@@ -451,7 +451,7 @@ sub write_bed {
       $_->[START]-1, # begin 0-based
       $_->[FINISH],   # end (exclusive)
       $DOT,      # name
-      1000,      # socre 1-1000
+      1000,      # score 1-1000
       $_->[STRAND],   # strand
     );
   }
@@ -500,7 +500,7 @@ sub print_gff {
      ." | sed 's/^/##sequence-region /'"
     );
   }
-  # print each feature line (assymeed sorted)
+  # print each feature line (assumed sorted)
   for my $row (@$feats) {
      print tsv(@$row);
   }
@@ -633,7 +633,7 @@ sub run_infernal {
   $cmd .= " --cpu $threads -E $evalue";
   $cmd .= " --tblout $outfile";
   $cmd .= " --noali -o $DEVNULL";
-  # the 2 positional parametrs
+  # the 2 positional parameters
   $cmd .= " $dbdir/$king/$king.$feat.cm";
   $cmd .= " $fasta";
   run_cmd($cmd);
@@ -642,7 +642,7 @@ sub run_infernal {
 #----------------------------------------------------------------------
 sub parse_infernal {
   my($exe, $fname, $ftype) = @_;
-  my $toolver = "$EXE:$VERSION"; # will overide later
+  my $toolver = "$EXE:$VERSION"; # will override later
   my @gff;
   foreach ( path($fname)->lines({chomp=>1}) ) {
     # # Version:         1.1.5 (Sep 2023)
@@ -661,9 +661,9 @@ sub parse_infernal {
     my $prod = join( ' ', @x[17..$#x] );
     my $score = $x[15] // $DOT;
 
-    # label = $seqid  $seqaccd $model   $mode;_acc
-    # rRMA  = E.coli  -        5S_rRNA  RF00001
-    # mcRMA = AsrC    RF02746  E.coli   -
+    # label = $seqid  $seqacc  $model   $model_acc
+    # rRNA  = E.coli  -        5S_rRNA  RF00001
+    # ncRNA = AsrC    RF02746  E.coli   -
     if ($exe eq 'cmscan') {
       my @pair = splice @x, 2, 2;
       unshift @x, @pair;
@@ -693,7 +693,7 @@ sub parse_infernal {
        .";product=$prod"
     ];
   }
-  # fill in the tool version (came after featreus)
+  # fill in the tool version (came after features)
   map { $_->[1] = $toolver } @gff;
   return @gff;
 }
@@ -701,7 +701,7 @@ sub parse_infernal {
 sub run_cmd {
   my($cmd) = @_;
   msg("Running: $cmd");
-  system($cmd)==0 or err("COuld not run: $cmd");
+  system($cmd)==0 or err("Could not run: $cmd");
 }
 #----------------------------------------------------------------------
 sub enumerate_dbs {
@@ -729,7 +729,7 @@ sub list_dbs {
     $count++;
   }
   $count or err("You have no databases installed!"
-   ."\nRun '$EXE --updatedb' to update/repair thos");
+   ."\nRun '$EXE --updatedb' to update/repair this");
   exit(0);
 }
 #----------------------------------------------------------------------
@@ -823,12 +823,12 @@ sub setOptions {
     {OPT=>"kingdom=s", VAR=>\$kingdom, DEFAULT=>'bac', DESC=>"Kingdom: @KINGDOM" },
     {OPT=>"gcode=s", VAR=>\$gcode, DEFAULT=>'auto', DESC=>"Genetic code table" },
 #    {OPT=>"legacy!", VAR=>\$legacy,  DEFAULT=>0, DESC=>"Simulate barrnap<1.0 - only --rrna)" },
-    {OPT=>"all!", VAR=>\$all,  DEFAULT=>0, DESC=>"FInd ALL RNA features" },
+    {OPT=>"all!", VAR=>\$all,  DEFAULT=>0, DESC=>"Find ALL RNA features" },
     {OPT=>"rrna!",  VAR=>\$rrna, DEFAULT=>1, DESC=>"Find rRNA, disable with --no-rrna" },
     {OPT=>"trna!",  VAR=>\$trna, DEFAULT=>0, DESC=>"Find tRNA/tmRNA, disable with --no-trna" },
     {OPT=>"ncrna!", VAR=>\$ncrna, DEFAULT=>0, DESC=>"Find ncRNA, disable with --no-ncrna" },
-#    {OPT=>"operon!", VAR=>\$operon, DEFAULT=>1, DESC=>"Idenitfy RNA opersons, disanle wioth --no-operson" },
-    {OPT=>"mrna!", VAR=>\$mrna, DEFAULT=>0, DESC=>"Idenitfy mRNA coding regions, disable with --no-mrna" },    
+#    {OPT=>"operon!", VAR=>\$operon, DEFAULT=>1, DESC=>"Identify RNA operons, disable with --no-operon" },
+    {OPT=>"mrna!", VAR=>\$mrna, DEFAULT=>0, DESC=>"Identify mRNA coding regions, disable with --no-mrna" },    
 #    {OPT=>"opdist=i", VAR=>\$opdist, DEFAULT=>200,  DESC=>"Operon clustering threshold" },
     "SPEED",
     {OPT=>"threads=i", VAR=>\$threads, DEFAULT=>1,  DESC=>"CPU cores to use"},
@@ -838,7 +838,7 @@ sub setOptions {
 #    {OPT=>"reject=f",VAR=>\$reject, DEFAULT=>0.25, DESC=>"Proportional length threshold to reject prediction"},
     {OPT=>"evalue=f",VAR=>\$evalue, DEFAULT=>0.001, DESC=>"Similarity e-value cut-off"},
     "GFF OUTPUT",
-    {OPT=>"addids!",  VAR=>\$addids,  DESC=>"Add unique ID tagsn" },
+    {OPT=>"addids!",  VAR=>\$addids,  DESC=>"Add unique ID tags" },
     {OPT=>"incseq!",  VAR=>\$incseq,  DESC=>"Include original input sequences"},
     {OPT=>"incseqreg!",  VAR=>\$incseqreg,  DESC=>"Include #sequence-region headers"},
     {OPT=>"outseq=s",  VAR=>\$outseq,  DESC=>"Save RNA hits to a FASTA file"},
@@ -900,15 +900,15 @@ sub motd {
 #---------------------------------------------------------------------
 
 __DATA__
-Two nuts walki into a bar. One is assaulted.
+Two nuts walk into a bar. One is assaulted.
 Barrnap - what you have when you fall asleep at the pub.
-Found a bug? Tell me at b.com/tseemann/barrnap/issues
-Did you know Barrnap can accepy Genbank files?
+Found a bug? Tell me at github.com/tseemann/barrnap/issues
+Did you know Barrnap can accept Genbank files?
 Fun fact - Barrnap will work with .gz compressed files
 Barrnap does more than just rRNA; try the --all mode!
 Running a bit slow? Use --threads 8 to speed it up.
 Trade accuracy for speed using the --fast option.
 Make a full GFF with sequences using --incseq --incseqreg
-Barrnap also supports Fungi and Arachaea with the --kingdom option
+Barrnap also supports Fungi and Archaea with the --kingdom option
 Barrnap's first code was written in Berlin in 2013
-You can use --fast but it is not recommended due to lower accurarcy
+You can use --fast but it is not recommended due to lower accuracy

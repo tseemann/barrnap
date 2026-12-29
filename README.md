@@ -13,7 +13,7 @@ Annotate all the bacterial RNA in your genome
 
 Barrnap is an annotation tool for identifying
 RNA features in microbial genomes (bacteria,
-arhchea, fungi). It can find:
+archaea, fungi). It can find:
 
 * `rRNA` - ribosomal RNA
 * `tRNA` - transfer RNA 
@@ -46,12 +46,12 @@ small	infernal:1.1.5	rRNA	298432	298548	1.1e-13	+	.	Name=5S_rRNA;Alias=5S_rRNA;D
 
 % barrnap --all --threads 8 test/small.fna
 ##gff-version 3
-mall   infernal:1.1.5    ncRNA          128     274  5.4e-05  +  .  Name=Cobalamin;Dbxref=Rfam:RF00174;product=Cobalamin riboswitch aptamer
+small   infernal:1.1.5    ncRNA          128     274  5.4e-05  +  .  Name=Cobalamin;Dbxref=Rfam:RF00174;product=Cobalamin riboswitch aptamer
 small   aragorn:1.2.41   tmRNA        15305   15616  .        -  .  Name=tmRNA;product=transfer-messenger RNA (non-canonical) ANKIVSFSRQTAPVAA*
 small  aragorn:1.2.41    tRNA         86968   87039  .        +  .  Name=tRNA-Asn;product=transfer RNA (gtt)
 small  barrnap:1.6.0     mRNA        188710  189808  .        +  .  product=messenger RNA
 small  pyrodigal:3.7.0   RBS         188710  188715  119.0    +  .  product=ribosome binding site AGGAG
-small  pyrodigal:3.7.0   CDS         188726  189808  85.6     +  0  productr=hypothetical protein
+small  pyrodigal:3.7.0   CDS         188726  189808  85.6     +  0  product=hypothetical protein
 small  TransTermHP:2.09  terminator  189857  189880  100      +  .  product=Rho-independent terminator
 small  barrnap:1.6.0     operon      295463  298548  .        +  .  Name=rRNA operon;product=rRNA operon: rRNA-rRNA
 small  infernal:1.1.5    rRNA        295463  298336  4.8e-07  +  .  Name=23S_rRNA;Alias=LSU_rRNA_bacteria;Dbxref=Rfam:RF02541;product=23S ribosomal RNA
@@ -79,7 +79,7 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 * `--help` show help and exit
 * `--version` print version in form `barrnap X.Y` and exit 
 * `--citation` print a citation and exit
-* `--debug` will write all tempfiles to '.' and print debug ingo
+* `--debug` will write all tempfiles to '.' and print debug info
 
 ### Database management
 * `--listdb` to see what DBs are installed
@@ -87,16 +87,16 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 * `--dbdir` to use a different DB folder
 
 ### Search
-* `--kingdom` is the database to use: Bacteria:`bac`, Archaea:`arc`,   Fungi:`fun`
+* `--kingdom` is the database to use: Bacteria:`bac`, Archaea:`arc`, Fungi:`fun`
 * `--all` only does rRNA scan, like versions < 1.0 did.
 * `--no-rrna` disables rRNA scan
 * `--trna` enables tRNA scan
-* `--ncrna` enabled ncRNA scan
-* `--mrna` enables mRNA scan (included CDS,RBS,sig_pep,terminator)
+* `--ncrna` enables ncRNA scan
+* `--mrna` enables mRNA scan (includes CDS,RBS,sig_pep,terminator)
 
 ### Speed
-* `--threads` is how many CPUs to uase
-* `--fast` uses simpler HMMs instead of CMs and it less accurate
+* `--threads` is how many CPUs to use
+* `--fast` uses simpler HMMs instead of CMs and is less accurate
 
 ### Filtering
 * `--evalue` is the cut-off for hits to keep
@@ -106,18 +106,18 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 * `--incseq` will include the full input sequences in the output GFF
 * `--incseqreg` will include `##sequence-region` headers in the GFF
 * `--outseq` creates a FASTA file with the hit sequences
-* `--adids` will add unique `ID=` tags to each  GFF3 feature
+* `--addids` will add unique `ID=` tags to each GFF3 feature
 
 ## FAQ
 
 ### What has changed since the 0.9 version?
 
 * Barrnap now finds **all** RNA, not just `rRNA`. 
-  Use the `--legacy` option for backward compatiblity
+  Use the `--legacy` option for backward compatibility
 * I no longer use nucleotide HMMs and local alignment.
   To get that behaviour use `--fast`.
 * The `mito` model is gone, the `fun` model is in.
-* The `--reject` and `--lencutoff` paramters are
+* The `--reject` and `--lencutoff` parameters are
   ignored now, as we use global CMs now.
 * SILVA is no longer used, all models are from Rfam.
 * The `--reject` and `--lencutoff` parameters are no longer supported
@@ -126,7 +126,7 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 
 Yes. It's faster, and finds more features.
 It's missing some things like `EC_number`
-and `COG` annotations, and doen't produce
+and `COG` annotations, and doesn't produce
 Genbank files.
 
 ### Where does the name come from?
@@ -139,7 +139,7 @@ by Torsten Seemann and Tim Booth.
 
 ## Databases
 
-Barrnap sotres its database files in the `db` 
+Barrnap stores its database files in the `db` 
 folder, with a subfolder for each `--kingdom`.
 ```
 % barrnap --listdb
@@ -164,7 +164,7 @@ you will want anyway.
 * [Aragorn](https://pmc.ncbi.nlm.nih.gov/articles/PMC373265/)
 * [Pyrodigal](https://github.com/althonos/pyrodigal)
 * [TransTermHP](https://transterm.cbcb.umd.edu/)
-* [Ziggpep](https://github.com/tseemann/ziggypep)
+* [Ziggypep](https://github.com/tseemann/ziggypep)
 * [Bedtools](https://bedtools.readthedocs.io/en/latest/)
 * [Seqkit](https://bioinf.shenwei.me/seqkit/)
 * [Diamond](https://github.com/bbuchfink/diamond)

@@ -25,7 +25,7 @@ setup () {
   run -0 $exe --help
   [[ "$output" =~ "threads" ]]
 }
-@test "Ciiation" {
+@test "Citation" {
   run -0 $exe --citation
   [[ "$output" =~ "Seemann" ]]
 }
@@ -50,7 +50,7 @@ setup () {
   run ! $exe null.fa
   [[ "$output" =~ "ERROR" ]]
 }
-@test "Empry input" {
+@test "Empty input" {
   run ! $exe empty.fa
   [[ "$output" =~ "ERROR" ]]
 }
