@@ -73,7 +73,7 @@ setup () {
     --incseqreg --incseq --addids \
     small.fa
   [[ "$output" =~ $TRNA ]]
-  [[ "$output" =~ $RRMA ]]
+  [[ "$output" =~ $RRNA ]]
   [[ "$output" =~ $NCRNA ]]
   [[ "$output" =~ "ID=5S" ]]
   [[ "$output" =~ "ID=16S" ]]
@@ -92,7 +92,7 @@ setup () {
 barrnap_legacy() {
   run -0 $exe --quiet \
     --kingdom "$1" "$1.fa"
-  [[   "$output" =~ $RRMA  ]]
+  [[   "$output" =~ $RRNA  ]]
   [[ ! "$output" =~ $TRNA  ]]
   [[ ! "$output" =~ $NCRNA ]]
   [[ ! "$output" =~ "##FASTA" ]]
@@ -101,7 +101,7 @@ barrnap_legacy() {
 }
 @test "Bacteria" {
   #type barrnap_legacy
-  run barrnap_legacy "bac"
+  run -0 barrnap_legacy "bac"
   #echo "STATUS=$status" >&3
   #echo "LINE0=${lines[0]}" >&3
   #echo "OUTPUT=$output" >&3
