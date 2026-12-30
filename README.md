@@ -88,7 +88,7 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 * `--dbdir` to use a different DB folder
 
 ### Search
-* `--kingdom` is the database to use: Bacteria:`bac`, Archaea:`arc`, Fungi:`fun`, Eukaryota:`euk` (non-coding RNA only)
+* `--kingdom` is the database to use: Bacteria:`bac`, Archaea:`arc`, Fungi:`fun` (incl. fungal mtDNA `15S`/`21S` rRNA), Eukaryota:`euk` (non-coding RNA only)
 * `--all` enables all RNA scans (`--rrna`, `--trna`, `--ncrna`, `--mrna`)
 * `--no-rrna` disables rRNA scan
 * `--trna` enables tRNA scan

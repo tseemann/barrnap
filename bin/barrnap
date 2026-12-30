@@ -32,6 +32,10 @@ my %SNAME = (
   'RF01960' => "18S", 'RF02540' => "23S",
   'RF02541' => "23S", 'RF02543' => "28S",
 );
+my %FUN_MITO_RRNA = (
+  'RF00177' => ['15S', 'mitochondrial 15S ribosomal RNA'],
+  'RF02541' => ['21S', 'mitochondrial 21S ribosomal RNA'],
+);
 # . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
 # constants for GFF3
 use constant {
@@ -864,9 +868,16 @@ sub parse_infernal {
 
     my $names = "Name=$model_id";
     if ($ftype eq 'rRNA') {
-      my $sname = $SNAME{$model_acc} or err("No 'S' name for $model_acc");
-      $names = "Name=${sname}_rRNA;Alias=$model_id";
-      $prod = "$sname ribosomal RNA";
+      if ($kingdom eq 'fun' && exists $FUN_MITO_RRNA{$model_acc}) {
+        my($sname, $mprod) = @{ $FUN_MITO_RRNA{$model_acc} };
+        $names = "Name=${sname}_rRNA;Alias=$model_id";
+        $prod = $mprod;
+      }
+      else {
+        my $sname = $SNAME{$model_acc} or err("No 'S' name for $model_acc");
+        $names = "Name=${sname}_rRNA;Alias=$model_id";
+        $prod = "$sname ribosomal RNA";
+      }
     }
 
     my $is_partial = ($trunc ne 'no' && $trunc ne '-')
