@@ -199,6 +199,13 @@ sub attr_to_hash {
   ;
 }
 #----------------------------------------------------------------------
+sub gff_escape {
+  my($s) = @_;
+  return '' unless defined $s;
+  $s =~ s/([%;=\t\r\n])/sprintf("%%%02X", ord($1))/ge;
+  return $s;
+}
+#----------------------------------------------------------------------
 sub cds_to_mrna {
   my($cds, $seqlen) = @_;
 
@@ -395,10 +402,10 @@ sub find_genes {
     my($acc,$prod) = split ' ', $stitle, 2;
     $prod =~ s/\s+$//; # why is there space at end?
     my $name = '';
-    if ($prod =~ m/([A-Z][a-z][a-z][A-Z])$/) {
+    if ($prod =~ m/\b([A-Z][a-z][a-z][A-Z])$/) {
       $name = "Name=$1;";
     }
-    $c->[ATTR] = "${name}product=$prod;Dbxref=$acc";
+    $c->[ATTR] = "${name}product=" . gff_escape($prod) . ";Dbxref=" . gff_escape($acc);
     $c->[SCORE] = $score;
     $c->[SOURCE] = $cds_tool;
     msg("Annotated CDS: $prod");
@@ -672,7 +679,8 @@ sub parse_aragorn {
                : 'transfer-messenger RNA';
       $prod .= " (non-canonical)" if $odd;
       my $score = $DOT;
-      my $attrs = "Name=$name;product=$prod" . (defined $x[4] ? " $x[4]" : "");
+      my $attrs = "Name=" . gff_escape($name)
+                . ";product=" . gff_escape($prod . (defined $x[4] ? " $x[4]" : ""));
       $attrs .= ';' . join(';', @partial) if @partial;
 
       push @gff, [
@@ -753,7 +761,7 @@ sub parse_infernal {
       $begin, $end, $score, $strand,$DOT, 
         $names
        .";Dbxref=Rfam:$model_acc"
-       .";product=$prod"
+       .";product=" . gff_escape($prod)
     ];
   }
   # fill in the tool version (came after features)
