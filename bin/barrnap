@@ -91,11 +91,13 @@ if ($all) {
   $rrna = $trna = $ncrna = $operon = $mrna = 1;
 }
 msg("Checking dependencies:");
-require_exe(
-  'cmsearch', 'cmscan', 'bedtools', 'aragorn', 
-  'any2fasta', 'seqkit', 'make', 'transterm',
-  'ziggypep', 'pyrodigal', 'diamond', 'taxonkit'
-);
+my @deps = ('any2fasta', 'seqkit');
+push @deps, 'cmsearch' if $rrna;
+push @deps, 'cmscan'   if $ncrna;
+push @deps, 'aragorn'  if $trna;
+push @deps, 'pyrodigal', 'transterm', 'diamond', 'ziggypep' if $mrna;
+push @deps, 'bedtools' if $outseq || $operon;
+require_exe(@deps);
 
 # Check all input files and make
 my @infile;
@@ -812,6 +814,7 @@ sub update_dbs {
   }
   -d $d or err("Database folder: $d does not exist");
   -w $d or err("You don't have permissions to modify the database folder: $dbdir");
+  require_exe('make', 'curl', 'seqkit', 'cmfetch', 'cmpress', 'diamond', 'taxonkit', 'mmseqs');
   my $make = "make -j $threads -C \Q$BUILD_DIR\E DBDIR=\Q$d\E";
   run_cmd("$make bigclean");
   run_cmd("$make install");  
