@@ -11,13 +11,12 @@ CLASSES := rRNA ncRNA
 .SECONDARY:
 .ONESHELL:
 .DEFAULT: all
-.PHONY: all install clean
+.PHONY: all install clean bigclean
 
 SHELL := bash
 GUNZIP := gzip -d -c 
 RM := rm -f -v
 CP := cp -f -v
-WGET ::= wget --continue
 CURL := curl -L
 
 MODELS := $(foreach K,$(KINGS),$(foreach C,$(CLASSES),$(K).$(C)))
@@ -36,7 +35,7 @@ install : $(CMS) $(DMNDS)
 	for K in $(KINGS); do \
 	  dir="$(DBDIR)/$$K" ; \
 	  mkdir -p "$$dir" ;
-	  $(RM) "$$dir"/* ; \
+	  $(RM) "$$dir"/*.cm "$$dir"/*.cm.i1? "$$dir"/*.dmnd ; \
 	  $(CP) $$K.dmnd "$$dir/" ; \
 	  $(CP) $$K.*.cm "$$dir/" ; \
 	  for C in "$$dir"/*.cm ; do \
@@ -132,4 +131,4 @@ clean :
 	$(RM) *.dmp readme.txt gc.prt
 
 bigclean : clean
-	$(RM) $(CMDB) *.csv
+	$(RM) $(CMDB) $(SPROT) taxdump.tar.gz *.csv
