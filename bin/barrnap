@@ -806,12 +806,12 @@ sub parse_pilercr {
   my $in_pos = 0;
   my $seqid;
   foreach ( path($fname)->lines({chomp=>1}) ) {
-    if (m/^SUMMARY BY POSITION/) {
+    if (m/SUMMARY BY POSITION/) {
       $in_pos = 1;
       next;
     }
     next unless $in_pos;
-    if (m/^>(\S+)/) {
+    if (m/^\s*>(\S+)/) {
       $seqid = $1;
     }
     elsif ($seqid && m/^\s*\d+\s+/) {
