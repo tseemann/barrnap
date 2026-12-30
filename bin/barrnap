@@ -723,14 +723,14 @@ sub parse_aragorn {
   my $seqid;
   while (<$fh>) {
     chomp;
-    if (m/\hgene/) {
+    if (m/^>end\b/ || m/^\d+\h+genes?\h+found/) {
       # 1 gene found
       # 8 genes found
       # >end    74 sequences 55 tRNA genes 1 tmRNA genes, nothing found in 60 sequences, (18.92% sensitivity)
       next;
     }
     elsif (m/^>(\S+)/) {
-      # this rule in second to avoid '>end' line
+      # this rule is second to avoid '>end' line
       $seqid = $1;
     }
     else {
