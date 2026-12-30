@@ -115,11 +115,11 @@ chdir($tempdir);
 # Write a single combined FASTA file
 my $FASTA = File::Spec->rel2abs("$EXE.fasta");
 my($a2f_opt,$sk_opt) = $quiet ? ('-q','--quiet') : ('','');
-run_cmd("any2fasta -k $a2f_opt @infile > $FASTA.tmp");
-run_cmd("seqkit seq $sk_opt -g --min-len 1 -u -w 60 $FASTA.tmp > $FASTA");
+run_cmd("any2fasta -k $a2f_opt @infile > \Q$FASTA.tmp\E");
+run_cmd("seqkit seq $sk_opt -g --min-len 1 -u -w 60 \Q$FASTA.tmp\E > \Q$FASTA\E");
 -s $FASTA or err("No sequences found in input");
-run_cmd("rm -f $FASTA.fai"); # for --debug case of tmp=.
-run_cmd("seqkit faidx $sk_opt $FASTA");
+run_cmd("rm -f \Q$FASTA.fai\E"); # for --debug case of tmp=.
+run_cmd("seqkit faidx $sk_opt \Q$FASTA\E");
 my %SEQLEN = read_fai("$FASTA.fai");
 
 # Loop over the RNA types chosen to scan
@@ -268,7 +268,7 @@ sub find_terminators {
   $datfile->is_file
     or err("Can't locate 'expterm.dat' for $ttexe");
 
-  run_cmd("$ttexe -S -p $datfile $FASTA $coords 1> $termi 2> $termi.log");
+  run_cmd("$ttexe -S -p \Q$datfile\E \Q$FASTA\E \Q$coords\E 1> \Q$termi\E 2> \Q$termi.log\E");
 
   #       0     1     2 3      4      5     6
   #  TERM 19    15310 - 15327  -      F     99     - 12.7 -4.0 |bidir  
@@ -325,7 +325,7 @@ sub find_genes {
   my $faa = "$EXE.pyrodigal.faa";
   run_cmd(
     "pyrodigal -g $ttable -c -p single -j $threads" 
-   ." -i $fasta -f gff -o $gff -a $faa"
+   ." -i \Q$fasta\E -f gff -o \Q$gff\E -a \Q$faa\E"
   );
 
   my @cds;
@@ -378,7 +378,7 @@ sub find_genes {
     "diamond blastp -e $evalue -k 1"
    ." --quiet -p $threads"
    ." -f 6 qseqid evalue stitle"
-   ." -q $faa -o $bls -d $dbdir/$kdom/$kdom.dmnd"
+   ." -q \Q$faa\E -o \Q$bls\E -d \Q$dbdir/$kdom/$kdom.dmnd\E"
   );
   # K12_1 (# 337 # 2799 # 1 # ID=1_1;partial=00;start_type=ATG;rbs_motif=GGAG/GAGG;rbs_spacer=5-10bp;gc_cont=0.531)
   # 2.62e-119
@@ -409,7 +409,7 @@ sub find_genes {
   my $zig = "$EXE.ziggypep.tsv";
   my $zp_ver = ziggypep_version();
   my $zp_opt = $quiet ? '-q' : '';
-  run_cmd("ziggypep $zp_opt -s $faa > $zig");
+  run_cmd("ziggypep $zp_opt -s \Q$faa\E > \Q$zig\E");
   # https://github.com/tseemann/ziggypep?tab=readme-ov-file#quick-start
   # SAMD00000344.contig00001_10     12      MILVSLFVGVIC
   # SAMD00000344.contig00001_11     23      MDNNGKSYNKVLLMLTLLLGTFS  
@@ -463,9 +463,9 @@ sub find_operons {
   open my $fh, '>', $outf;
   print_gff($fh, $feats, 0, 0);
   my $inf = "$EXE.operon.bed";
-  run_cmd("bedtools merge -s -d $opdist -i $outf" 
+  run_cmd("bedtools merge -s -d $opdist -i \Q$outf\E" 
          ." -c 3 -o count,collapse -delim '-'"
-         ." > $inf");
+         ." > \Q$inf\E");
   open my $BED, '<', $inf;
   while (<$BED>) {
     chomp;
@@ -540,7 +540,7 @@ sub print_gff {
   print "##gff-version 3\n";
   if ($add_seq_reg) {
     run_cmd(
-       "seqkit fx2tab --only-id --name --length $FASTA"
+       "seqkit fx2tab --only-id --name --length \Q$FASTA\E"
      ." | sed 's/\\t/ 1 /'"
      ." | sed 's/^/##sequence-region /'"
     );
@@ -551,7 +551,7 @@ sub print_gff {
   }
   if ($add_seq) {
     print "##FASTA\n";
-    run_cmd("cat $FASTA");
+    run_cmd("cat \Q$FASTA\E");
   }
   select $prev_fh;
   $fh->close();
@@ -570,7 +570,7 @@ sub print_gff {
 sub run_aragorn {
   my($fasta, $code) = @_;
   my $outfile = "$fasta.aragorn.out";
-  my $cmd = "aragorn -w -gc$code -o '$outfile' '$fasta'";
+  my $cmd = "aragorn -w -gc$code -o \Q$outfile\E \Q$fasta\E";
   run_cmd($cmd);
   return $outfile;
 }
@@ -694,11 +694,11 @@ sub run_infernal {
   my $speed = $fast ? "--hmmonly" : "--rfam -g";
   my $cmd = "$exe $speed";
   $cmd .= " --cpu $threads -E $evalue";
-  $cmd .= " --tblout $outfile";
-  $cmd .= " --noali -o $DEVNULL";
+  $cmd .= " --tblout \Q$outfile\E";
+  $cmd .= " --noali -o \Q$DEVNULL\E";
   # the 2 positional parameters
-  $cmd .= " $dbdir/$king/$king.$feat.cm";
-  $cmd .= " $fasta";
+  $cmd .= " \Q$dbdir/$king/$king.$feat.cm\E";
+  $cmd .= " \Q$fasta\E";
   run_cmd($cmd);
   return $outfile;
 }
