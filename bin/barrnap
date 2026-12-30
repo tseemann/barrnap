@@ -15,7 +15,7 @@ use FindBin;
 # . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 
 # global variables
 
-my $VERSION = "1.13.0";
+my $VERSION = "1.13.1";
 my $EXE = $FindBin::RealScript;
 my $DESC = "Rapid microbial RNA annotation";
 my $AUTHOR = 'Torsten Seemann';
