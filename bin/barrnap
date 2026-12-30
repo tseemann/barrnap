@@ -692,18 +692,16 @@ sub transterm_version {
 sub ziggypep_version {
   # % ziggypep -v
   # ziggypep 0.3.1
-  my($ver) = qx"ziggypep -v";
-  chomp $ver;
-  my @ver = split ' ', $ver;
-  return $ver[1];
+  my $ver = join '', qx"ziggypep -v 2>&1";
+  $ver =~ m/ziggypep\s+v?([\d\.]+)/i or err("Can not parse ziggypep version: $ver");
+  return $1;
 }
 #----------------------------------------------------------------------
 sub diamond_version {
   # diamond version 2.1.18
-  my($ver) = qx"diamond --version";
-  chomp $ver;
-  $ver =~ s/\h+version\h+/:/;
-  return $ver;
+  my $ver = join '', qx"diamond --version 2>&1";
+  $ver =~ m/(diamond)\s+version\s+([\d\.]+)/i or err("Can not parse diamond version: $ver");
+  return lc($1).":$2";
 }
 #----------------------------------------------------------------------
 sub aragorn_version {
