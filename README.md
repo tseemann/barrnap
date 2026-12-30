@@ -29,6 +29,7 @@ Too easy.
 ```
 conda create -n barrnap -c bioconda -c conda-forge barrnap
 conda activate barrnap
+barrnap --updatedb
 ```
 
 ## Quick start

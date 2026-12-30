@@ -99,6 +99,15 @@ push @deps, 'pyrodigal', 'transterm', 'diamond', 'ziggypep' if $mrna;
 push @deps, 'bedtools' if $outseq || $operon;
 require_exe(@deps);
 
+# Check required database files exist
+my @req_dbs;
+push @req_dbs, "$dbdir/$kingdom/$kingdom.rRNA.cm"  if $rrna;
+push @req_dbs, "$dbdir/$kingdom/$kingdom.ncRNA.cm" if $ncrna;
+push @req_dbs, "$dbdir/$kingdom/$kingdom.dmnd"     if $mrna;
+for my $f (@req_dbs) {
+  -r $f or err("Missing database file: $f\nRun '$EXE --updatedb' to install databases (or use --dbdir).");
+}
+
 # Check all input files and make
 my @infile;
 for my $infile (uniq @ARGV) {
