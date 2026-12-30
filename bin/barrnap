@@ -151,7 +151,7 @@ if ($ncrna) {
 gff_add_ids(\@gff) if $addids;
 
 chdir($origdir);
-print_gff(\*STDOUT, \@gff, $incseq, $incseqreg);
+print_gff(\*STDOUT, \@gff, $incseq, $incseqreg, $outseq);
 
 my %fcount;
 map { $fcount{$_->[FTYPE]}++ } @gff;
@@ -534,8 +534,8 @@ sub sort_gff {
 }
 #----------------------------------------------------------------------
 sub print_gff {
-  my($fh, $feats, $add_seq, $add_seq_reg) = @_;
-  select $fh;
+  my($fh, $feats, $add_seq, $add_seq_reg, $out_fasta) = @_;
+  my $prev_fh = select $fh;
   $fh->autoflush(1);
   print "##gff-version 3\n";
   if ($add_seq_reg) {
@@ -553,16 +553,17 @@ sub print_gff {
     print "##FASTA\n";
     run_cmd("cat $FASTA");
   }
+  select $prev_fh;
   $fh->close();
 
-  if ($outseq) {
-#   msg("Writing hit sequences to: $outseq");
-    my $BED = "$EXE.bed";
-    open my $bed, '>', $BED;
-    write_bed($bed, \@gff); # write ALL features
+  if ($out_fasta) {
+#   msg("Writing hit sequences to: $out_fasta");
+    my $BED = path($tempdir)->child("$EXE.bed")->stringify;
+    open my $bed, '>', $BED or err("Can't write BED file: $BED");
+    write_bed($bed, $feats); # write ALL features
     close $bed;
     my $bq = $quiet ? "2>$DEVNULL" : "";
-    run_cmd("bedtools getfasta -s -fo \Q$outseq\E -fi $FASTA -bed $BED $bq");
+    run_cmd("bedtools getfasta -s -fo \Q$out_fasta\E -fi \Q$FASTA\E -bed \Q$BED\E $bq");
   } 
 }
 #----------------------------------------------------------------------
