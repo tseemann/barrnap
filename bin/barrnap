@@ -25,7 +25,7 @@ my $DEVNULL = File::Spec->devnull;
 my $DOT = '.';
 my @KINGDOM = qw"bac arc fun euk";
 my %KINGDOM = (map { $_ => 1 } @KINGDOM);
-my %GCODE = ('bac'=>11, 'arc'=>25, 'fun'=>1, 'euk'=>1);
+my %GCODE = ('bac'=>11, 'arc'=>11, 'fun'=>1, 'euk'=>1);
 my %SNAME = (
   'RF00001' => "5S",  'RF00002' => "5.8S",
   'RF00177' => "16S", 'RF01959' => "16S",
