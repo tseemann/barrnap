@@ -86,7 +86,7 @@ setup () {
   [[ ! $output =~ "tmRNA\*" ]]
   [[ ! $output =~ "_tmRNA" ]]
   [[ -r "$outseq" ]]
-  run -0 grep '>small:' "$outseq"
+  run -0 grep '>16S_rRNA::small:' "$outseq"
 }
 
 barrnap_legacy() {

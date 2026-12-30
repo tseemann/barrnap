@@ -525,12 +525,18 @@ sub write_bed {
   foreach (@$gff) {
   # https://en.wikipedia.org/wiki/General_feature_format#GFF_general_structure
   # https://en.wikipedia.org/wiki/BED_(file_format)#Format
+    my $name = $_->[ATTR] =~ m/\bName=([^;]+)/ ? $1
+             : $_->[ATTR] =~ m/\bID=([^;]+)/   ? $1
+             : $_->[FTYPE];
+    $name =~ s/\s+/_/g;
+    my $label = sprintf "%s::%s:%d-%d(%s)",
+      $name, $_->[SEQ_ID], $_->[START], $_->[FINISH], $_->[STRAND];
     print {$fh} tsv(
       $_->[SEQ_ID],   # chr
       $_->[START]-1, # begin 0-based
       $_->[FINISH],   # end (exclusive)
-      $DOT,      # name
-      1000,      # score 1-1000
+      $label,         # name (used by bedtools getfasta -nameOnly)
+      1000,           # score 1-1000
       $_->[STRAND],   # strand
     );
   }
@@ -597,7 +603,7 @@ sub print_gff {
     write_bed($bed, $feats); # write ALL features
     close $bed;
     my $bq = $quiet ? "2>$DEVNULL" : "";
-    run_cmd("bedtools getfasta -s -fo \Q$out_fasta\E -fi \Q$FASTA\E -bed \Q$BED\E $bq");
+    run_cmd("bedtools getfasta -s -nameOnly -fo \Q$out_fasta\E -fi \Q$FASTA\E -bed \Q$BED\E $bq");
   } 
 }
 #----------------------------------------------------------------------
