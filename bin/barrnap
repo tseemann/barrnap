@@ -491,6 +491,7 @@ sub find_genes {
     }
     my $c = $cds[$idx];
     my($acc,$prod) = split ' ', $stitle, 2;
+    $prod //= 'hypothetical protein';
     $prod =~ s/\s+$//; # why is there space at end?
     my $name = '';
     if ($prod =~ m/\b([A-Z][a-z][a-z][A-Z])$/) {
@@ -938,6 +939,7 @@ sub parse_infernal {
       $prod = "$1 ribosomal RNA";
     }
     my($seq_id, $model_id, $model_acc) = ($x[0], $x[2], $x[3]);
+    $prod ||= $model_id;
 
     my $names = "Name=$model_id";
     if ($ftype eq 'rRNA') {
