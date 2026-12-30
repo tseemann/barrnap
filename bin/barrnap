@@ -263,7 +263,7 @@ sub cds_to_mrna {
 }
 #----------------------------------------------------------------------
 sub find_terminators {
-  my($fasta, $cds) = @_;
+  my($fasta, $cds, $mrna_of_cds) = @_;
 
   my $ttexe = 'transterm';
   my $termi = "$EXE.$ttexe.out";
@@ -343,11 +343,30 @@ sub find_terminators {
       push $term{ $geneid }->@*, $term;
     }
   }
-  # find best terminator in each block
+  # find best terminator in each block and extend corresponding mRNA
   for my $id (keys %term) {
     my @t = sort { $b->[SCORE] <=> $a->[SCORE] } 
       $term{$id}->@*;
-    push @term, $t[0];
+    my $best = $t[0];
+    push @term, $best;
+
+    if ($mrna_of_cds && defined(my $m = $mrna_of_cds->[$id - 1])) {
+      if ($m->[SEQ_ID] eq $best->[SEQ_ID] && $m->[STRAND] eq $best->[STRAND]) {
+        my $extended = 0;
+        if ($m->[STRAND] eq '+' && $best->[FINISH] > $m->[FINISH] && $best->[START] >= $m->[START]) {
+          my $len = $SEQLEN{$m->[SEQ_ID]};
+          $m->[FINISH] = defined $len ? min($len, $best->[FINISH]) : $best->[FINISH];
+          $extended = 1;
+        }
+        elsif ($m->[STRAND] eq '-' && $best->[START] < $m->[START] && $best->[FINISH] <= $m->[FINISH]) {
+          $m->[START] = max(1, $best->[START]);
+          $extended = 1;
+        }
+        if ($extended) {
+          $m->[ATTR] .= $m->[ATTR] =~ m/with RBS$/ ? ' and terminator' : ' with terminator';
+        }
+      }
+    }
   }
   msg("Found",0+@term,"Rho-independent terminator");
   return @term;
@@ -372,12 +391,15 @@ sub find_genes {
 
   my @cds;
   my @mrna;
+  my @mrna_of_cds;
   my %idx_of;
   foreach ( path($gff)->lines({chomp=>1}) ) {
     next if m/^#/;
     my @orf = split m/\t/;
     $orf[SOURCE] =~ s/_v/:/;
-    push @mrna, cds_to_mrna(\@orf, $SEQLEN{$orf[SEQ_ID]});
+    my @m = cds_to_mrna(\@orf, $SEQLEN{$orf[SEQ_ID]});
+    push @mrna, @m;
+    push @mrna_of_cds, $m[0];
     # keep track of the original
     if ( $orf[ATTR] =~ m/ID=([^;]+)/ ) {
       $idx_of{$1} = $#cds + 1;
@@ -399,7 +421,7 @@ sub find_genes {
     $faa_idx++;
   }
 
-  my @term = find_terminators($fasta, \@cds);
+  my @term = find_terminators($fasta, \@cds, \@mrna_of_cds);
   
   # make a CDS for each mRNA
   for my $i (0 .. $#cds) { 
