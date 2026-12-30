@@ -766,6 +766,7 @@ sub parse_infernal {
     my $strand = $x[9];
     $strand =~ m/^[+-]$/ or err("Bad hit line: @x");
     my($begin,$end) = minmax($x[7], $x[8]);
+    my $trunc = $x[10] // 'no';
     my $prod = join( ' ', @x[17..$#x] );
     my $score = $x[15] // $DOT;
 
@@ -789,6 +790,14 @@ sub parse_infernal {
       $prod = "$sname ribosomal RNA";
     }
 
+    my $is_partial = ($trunc ne 'no' && $trunc ne '-')
+                  || ($trunc eq '-' && ($begin == 1 || (defined $SEQLEN{$seq_id} && $end == $SEQLEN{$seq_id})));
+    my $partial_attr = '';
+    if ($is_partial) {
+      $prod .= ' (partial)';
+      $partial_attr = ';partial=true';
+    }
+
     msg("Found $ftype - $prod"); 
 
     push @gff, [
@@ -799,6 +808,7 @@ sub parse_infernal {
         $names
        .";Dbxref=Rfam:$model_acc"
        .";product=" . gff_escape($prod)
+       .$partial_attr
     ];
   }
   # fill in the tool version (came after features)
