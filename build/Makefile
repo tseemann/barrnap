@@ -46,7 +46,7 @@ install : $(CMS) $(DMNDS)
 	ls -1s $(DBDIR)/*/*.{cm,dmnd}
 
 $(SPROT) :
-	$(CURL) $(SPROT_URL) | $(GUNZIP) > $@
+	$(CURL) -o $@.gz $(SPROT_URL) && $(GUNZIP) $@.gz > $@ && $(RM) $@.gz
 
 # the \K tells grep to discard around the match?
 $(SPROT).taxids : $(SPROT)
@@ -103,7 +103,7 @@ fun.ox : $(SPROT).lineages
 	cmfetch -f $(CMDB) <(cut -f1 $<) > $@
 
 $(CMDB) :
-	$(CURL) $(CMDB_URL) | $(GUNZIP) > $@
+	$(CURL) -o $@.gz $(CMDB_URL) && $(GUNZIP) $@.gz > $@ && $(RM) $@.gz
 
 blacklist.txt : BLACKLIST.tsv
 	cut -f 1 $< | sort | uniq > $@
