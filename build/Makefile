@@ -3,7 +3,8 @@
 MAKEFLAGS += --warn-undefined-variables
 
 DBDIR := ../db/
-KINGS := bac arc fun
+KINGS := bac arc fun euk
+DMND_KINGS := bac arc fun
 CLASSES := rRNA ncRNA
 
 .SUFFIXES:
@@ -21,7 +22,7 @@ CURL := curl -L
 
 MODELS := $(foreach K,$(KINGS),$(foreach C,$(CLASSES),$(K).$(C)))
 CMS := $(patsubst %,%.cm,$(MODELS))
-DMNDS := $(patsubst %,%.dmnd,$(KINGS))
+DMNDS := $(patsubst %,%.dmnd,$(DMND_KINGS))
 
 CMDB_URL := "http://ftp.ebi.ac.uk/pub/databases/Rfam/CURRENT/Rfam.cm.gz"
 CMDB := Rfam
@@ -36,7 +37,7 @@ install : $(CMS) $(DMNDS)
 	  dir="$(DBDIR)/$$K" ; \
 	  mkdir -p "$$dir" ;
 	  $(RM) "$$dir"/*.cm "$$dir"/*.cm.i1? "$$dir"/*.dmnd ; \
-	  $(CP) $$K.dmnd "$$dir/" ; \
+	  if [ -f "$$K.dmnd" ]; then $(CP) "$$K.dmnd" "$$dir/" ; fi ; \
 	  $(CP) $$K.*.cm "$$dir/" ; \
 	  for C in "$$dir"/*.cm ; do \
 	    cmpress "$$C" ; \
@@ -120,6 +121,9 @@ arc.ncRNA.csv :
 	$(CURL) https://raw.githubusercontent.com/Rfam/rfam-taxonomy/refs/heads/master/domains/archaea.csv > $@
 	
 fun.ncRNA.csv :
+	$(CURL) https://raw.githubusercontent.com/Rfam/rfam-taxonomy/refs/heads/master/domains/eukaryota.csv > $@
+
+euk.ncRNA.csv :
 	$(CURL) https://raw.githubusercontent.com/Rfam/rfam-taxonomy/refs/heads/master/domains/eukaryota.csv > $@
 
 clean :

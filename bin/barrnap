@@ -23,9 +23,9 @@ my $DEFAULT_DBDIR = path("$FindBin::RealBin/../db")->realpath;
 my $BUILD_DIR = path("$FindBin::RealBin/../build")->realpath;
 my $DEVNULL = File::Spec->devnull;
 my $DOT = '.';
-my @KINGDOM = qw"bac arc fun";
+my @KINGDOM = qw"bac arc fun euk";
 my %KINGDOM = (map { $_ => 1 } @KINGDOM);
-my %GCODE = ('bac'=>11, 'arc'=>25, 'fun'=>1);
+my %GCODE = ('bac'=>11, 'arc'=>25, 'fun'=>1, 'euk'=>1);
 my %SNAME = (
   'RF00001' => "5S",  'RF00002' => "5.8S",
   'RF00177' => "16S", 'RF01959' => "16S",
@@ -89,6 +89,14 @@ if ($legacy) {
 if ($all) {
   msg("Switching on --all features!");
   $rrna = $trna = $ncrna = $operon = $mrna = 1;
+}
+if ($kingdom eq 'euk' && $mrna) {
+  if ($all) {
+    wrn("Disabling --mrna for --kingdom euk (non-coding RNA only)");
+    $mrna = 0;
+  } else {
+    err("--mrna is not supported for --kingdom euk (non-coding RNA only)");
+  }
 }
 msg("Checking dependencies:");
 my @deps = ('any2fasta', 'seqkit');

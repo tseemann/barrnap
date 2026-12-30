@@ -115,3 +115,11 @@ barrnap_legacy() {
   run -0 barrnap_legacy "fun"
   #[[ "$output" =~ "28S_rRNA" ]]
 }
+@test "Eukaryota" {
+  run -0 $exe --quiet --kingdom euk fun.fa
+  [[   "$output" =~ $RRNA  ]]
+  [[ ! "$output" =~ $TRNA  ]]
+  [[ ! "$output" =~ $NCRNA ]]
+  run ! $exe --kingdom euk --mrna fun.fa
+  [[ "$output" =~ "ERROR" ]]
+}
