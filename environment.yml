@@ -19,4 +19,4 @@ dependencies:
   - make
   - bats-core
   - mmseqs2
-  - pilercr
+  - piler-cr
