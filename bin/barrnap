@@ -69,8 +69,6 @@ $updatedb and update_dbs($dbdir);
 
 @ARGV or err("No input sequence files provided");
 
-$rrna || $trna || $ncrna || $mrna || $crispr
-  or err("Must choose at least one of --rrna --trna --ncrna --mrna --crispr");
 $threads > 0 or err("Invalid --threads $threads");
 $evalue > 0 or err("Invalid --evalue $evalue");
 ($maxoverlap >= 0 && $maxoverlap <= 1) or err("Invalid --maxoverlap $maxoverlap (must be 0..1)");
@@ -97,6 +95,8 @@ if ($all) {
   msg("Switching on --all features!");
   $rrna = $trna = $ncrna = $operon = $mrna = $crispr = 1;
 }
+$rrna || $trna || $ncrna || $mrna || $crispr
+  or err("Must choose at least one of --rrna --trna --ncrna --mrna --crispr");
 if ($kingdom eq 'euk' && $mrna) {
   if ($all) {
     wrn("Disabling --mrna for --kingdom euk (non-coding RNA only)");
