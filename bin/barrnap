@@ -49,7 +49,7 @@ my(@Options,
    $rrna, $trna, $ncrna, $mrna,
    $operon, $opdist, $addids, 
    $listdb, $updatedb, $dbdir,
-   $evalue, $lencutoff, $reject,
+   $evalue, $maxoverlap, $lencutoff, $reject,
    $incseq, $incseqreg, $outseq, 
 );
 setOptions();
@@ -67,6 +67,7 @@ $updatedb and update_dbs($dbdir);
 $rrna || $trna || $ncrna || $mrna or err("Must choose at least one of --rrna --trna --ncrna --mrna");
 $threads > 0 or err("Invalid --threads $threads");
 $evalue > 0 or err("Invalid --evalue $evalue");
+($maxoverlap >= 0 && $maxoverlap <= 1) or err("Invalid --maxoverlap $maxoverlap (must be 0..1)");
 #$lencutoff > 0 or err("Invalid --lencutoff $lencutoff");
 #$reject > 0 or err("Invalid --reject cutoff $reject");
 
@@ -807,7 +808,7 @@ sub resolve_overlaps {
       }
 
       my $len2 = $kg->[FINISH] - $kg->[START] + 1;
-      if ($ov / min($len1, $len2) >= 0.5) {
+      if ($ov / min($len1, $len2) > $maxoverlap) {
         dbg(sprintf "Dropping overlapping %s (%s:%d-%d, bits=%.1f) in favour of %s (%d-%d, bits=%.1f)",
           $h->{model_acc}, $g->[SEQ_ID], $b1, $e1, $h->{bitscore},
           $k->{model_acc}, $kg->[START], $kg->[FINISH], $k->{bitscore});
@@ -1040,10 +1041,11 @@ sub setOptions {
     "SPEED",
     {OPT=>"threads=i", VAR=>\$threads, DEFAULT=>1,  DESC=>"CPU cores to use"},
     {OPT=>"fast!", VAR=>\$fast, DEFAULT=>undef,  DESC=>"Trade speed for accuracy"},
-#    "FILTERING",
+    "FILTERING",
 #    {OPT=>"lencutoff=f",VAR=>\$lencutoff, DEFAULT=>0.8, DESC=>"Proportional length threshold to label as partial"},
 #    {OPT=>"reject=f",VAR=>\$reject, DEFAULT=>0.25, DESC=>"Proportional length threshold to reject prediction"},
     {OPT=>"evalue=f",VAR=>\$evalue, DEFAULT=>0.001, DESC=>"Similarity e-value cut-off"},
+    {OPT=>"maxoverlap=f",VAR=>\$maxoverlap, DEFAULT=>0.5, DESC=>"Max fractional overlap to keep competing hits (0..1)"},
     "GFF OUTPUT",
     {OPT=>"addids!",  VAR=>\$addids,  DESC=>"Add unique ID tags" },
     {OPT=>"incseq!",  VAR=>\$incseq,  DESC=>"Include original input sequences"},

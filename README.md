@@ -101,6 +101,7 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 
 ### Filtering
 * `--evalue` is the cut-off for hits to keep
+* `--maxoverlap` is the maximum fractional overlap allowed between competing hits (default `0.5`, use `1` to disable)
 
 ### Output
 * `--quiet` will not print any messages to `stderr`
