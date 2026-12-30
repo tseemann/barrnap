@@ -646,11 +646,10 @@ sub print_gff {
   $fh->autoflush(1);
   print "##gff-version 3\n";
   if ($add_seq_reg) {
-    run_cmd(
-       "seqkit fx2tab --only-id --name --length \Q$FASTA\E"
-     ." | sed 's/\\t/ 1 /'"
-     ." | sed 's/^/##sequence-region /'"
-    );
+    for my $line ( path("$FASTA.fai")->lines({chomp=>1}) ) {
+      my($id, $length) = split m/\t/, $line;
+      print "##sequence-region $id 1 $length\n" if defined $id && defined $length;
+    }
   }
   # print each feature line (assumed sorted)
   for my $row (@$feats) {
@@ -658,7 +657,11 @@ sub print_gff {
   }
   if ($add_seq) {
     print "##FASTA\n";
-    run_cmd("cat \Q$FASTA\E");
+    open my $fa, '<', $FASTA or err("Can't read FASTA: $FASTA");
+    while (my $line = <$fa>) {
+      print $line;
+    }
+    close $fa;
   }
   select $prev_fh;
   $fh->close();
