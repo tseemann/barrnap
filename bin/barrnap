@@ -409,7 +409,11 @@ sub find_genes {
     #dmp($sp);
     $sp->[SOURCE] = "ziggypep:$zp_ver";
     $sp->[FTYPE] = 'sig_pep';
-    $sp->[FINISH] = $sp->[START] + 3*$len;
+    if ($sp->[STRAND] eq '+') {
+      $sp->[FINISH] = min($sp->[FINISH], $sp->[START] + 3*$len - 1);
+    } else {
+      $sp->[START] = max($sp->[START], $sp->[FINISH] - 3*$len + 1);
+    }
     $sp->[SCORE] = $DOT;
     $sp->[ATTR] = "product=signal peptide $pep";
     push @sigpep, $sp;
