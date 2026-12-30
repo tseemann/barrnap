@@ -20,6 +20,7 @@ archaea, fungi). It can find:
 * `tmRNA` - transfer messenger RNA
 * `ncRNA` - non-coding RNA 
 * `mRNA` - messenger RNA, inc. `RBS`, `CDS`, `sig_pep`, `terminator`
+* `repeat_region` - CRISPR arrays (prokaryotes)
 
 You provide a FASTA file, you get a GFF3 file.
 Too easy.
@@ -94,6 +95,7 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 * `--trna` enables tRNA scan
 * `--ncrna` enables ncRNA scan
 * `--mrna` enables mRNA scan (includes CDS,RBS,sig_pep,terminator)
+* `--crispr` enables CRISPR array scan (`bac` and `arc` only)
 
 ### Speed
 * `--threads` is how many CPUs to use
@@ -168,6 +170,7 @@ you will want anyway.
 * [Bedtools](https://bedtools.readthedocs.io/en/latest/)
 * [Seqkit](https://bioinf.shenwei.me/seqkit/)
 * [Diamond](https://github.com/bbuchfink/diamond)
+* [PILER-CR](https://www.drive5.com/pilercr/)
 
 ## Feedback
 

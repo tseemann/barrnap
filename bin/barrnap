@@ -26,6 +26,7 @@ my $DOT = '.';
 my @KINGDOM = qw"bac arc fun euk";
 my %KINGDOM = (map { $_ => 1 } @KINGDOM);
 my %GCODE = ('bac'=>11, 'arc'=>11, 'fun'=>1, 'euk'=>1);
+my %HAS_CRISPR = ('bac'=>1, 'arc'=>1);
 my %SNAME = (
   'RF00001' => "5S",  'RF00002' => "5.8S",
   'RF00177' => "16S", 'RF01959' => "16S",
@@ -50,7 +51,7 @@ my(@Options,
    $quiet, $kingdom, $threads, 
    $legacy, $all,
    $fast, $debug, $gcode,
-   $rrna, $trna, $ncrna, $mrna,
+   $rrna, $trna, $ncrna, $mrna, $crispr,
    $operon, $opdist, $addids, 
    $listdb, $updatedb, $dbdir,
    $evalue, $maxoverlap, $lencutoff, $reject,
@@ -68,7 +69,8 @@ $updatedb and update_dbs($dbdir);
 
 @ARGV or err("No input sequence files provided");
 
-$rrna || $trna || $ncrna || $mrna or err("Must choose at least one of --rrna --trna --ncrna --mrna");
+$rrna || $trna || $ncrna || $mrna || $crispr
+  or err("Must choose at least one of --rrna --trna --ncrna --mrna --crispr");
 $threads > 0 or err("Invalid --threads $threads");
 $evalue > 0 or err("Invalid --evalue $evalue");
 ($maxoverlap >= 0 && $maxoverlap <= 1) or err("Invalid --maxoverlap $maxoverlap (must be 0..1)");
@@ -89,11 +91,11 @@ msg("Obtained from $URL");
 if ($legacy) {
   msg("Switching to --legacy barrnap < 1.0 mode");
   $rrna=1;
-  $trna = $ncrna = $operon = $mrna = 0;
+  $trna = $ncrna = $operon = $mrna = $crispr = 0;
 }
 if ($all) {
   msg("Switching on --all features!");
-  $rrna = $trna = $ncrna = $operon = $mrna = 1;
+  $rrna = $trna = $ncrna = $operon = $mrna = $crispr = 1;
 }
 if ($kingdom eq 'euk' && $mrna) {
   if ($all) {
@@ -103,11 +105,20 @@ if ($kingdom eq 'euk' && $mrna) {
     err("--mrna is not supported for --kingdom euk (non-coding RNA only)");
   }
 }
+if ($crispr && !$HAS_CRISPR{$kingdom}) {
+  if ($all) {
+    wrn("Disabling --crispr for --kingdom $kingdom (prokaryotes only)");
+    $crispr = 0;
+  } else {
+    err("--crispr is not supported for --kingdom $kingdom (prokaryotes only)");
+  }
+}
 msg("Checking dependencies:");
 my @deps = ('any2fasta', 'seqkit');
 push @deps, 'cmsearch' if $rrna;
 push @deps, 'cmscan'   if $ncrna;
 push @deps, 'aragorn'  if $trna;
+push @deps, 'pilercr'  if $crispr;
 push @deps, 'pyrodigal', 'transterm', 'diamond', 'ziggypep' if $mrna;
 push @deps, 'bedtools' if $outseq || $operon;
 require_exe(@deps);
@@ -152,6 +163,11 @@ if ($trna) {
   my $toolver = aragorn_version();
   my $ara_file = run_aragorn($FASTA, $gcode);
   push @gff, parse_aragorn($ara_file, $toolver);
+}
+if ($crispr) {
+  my $toolver = pilercr_version();
+  my $pcr_file = run_pilercr($FASTA);
+  push @gff, parse_pilercr($pcr_file, $toolver);
 }
 if ($rrna) {
   my $tool = 'cmsearch';
@@ -768,6 +784,57 @@ sub parse_aragorn {
   return @gff;
 }
 #----------------------------------------------------------------------
+sub pilercr_version {
+  # pilercr v1.06
+  my $out = join '', qx"pilercr 2>&1";
+  $out =~ m/pilercr\s+v([\d\.]+)/i or err("Can not parse pilercr version");
+  return "pilercr:$1";
+}
+#----------------------------------------------------------------------
+sub run_pilercr {
+  my($fasta) = @_;
+  my $outfile = "$fasta.pilercr.out";
+  my $cmd = "pilercr -noinfo -quiet -in \Q$fasta\E -out \Q$outfile\E";
+  run_cmd($cmd);
+  return $outfile;
+}
+#----------------------------------------------------------------------
+sub parse_pilercr {
+  my($fname, $toolver) = @_;
+  $toolver ||= "$EXE:$VERSION";
+  my @gff;
+  my $in_pos = 0;
+  my $seqid;
+  foreach ( path($fname)->lines({chomp=>1}) ) {
+    if (m/^SUMMARY BY POSITION/) {
+      $in_pos = 1;
+      next;
+    }
+    next unless $in_pos;
+    if (m/^>(\S+)/) {
+      $seqid = $1;
+    }
+    elsif ($seqid && m/^\s*\d+\s+/) {
+      my @x = split ' ', $_;
+      next unless @x >= 8;
+      my($start, $len, $copies, $replen, $cons) = ($x[2], $x[3], $x[4], $x[5], $x[-1]);
+      my $end = $start + $len - 1;
+      $end = min($SEQLEN{$seqid}, $end) if defined $SEQLEN{$seqid};
+      my $prod = "CRISPR array ($copies copies of ${replen}bp repeat)";
+      my $attrs = "Name=CRISPR;rpt_family=CRISPR;rpt_type=direct"
+                . ";rpt_unit_seq=" . gff_escape($cons)
+                . ";product=" . gff_escape($prod);
+      push @gff, [
+        $seqid, $toolver, 'repeat_region',
+        $start, $end, $DOT, '+', $DOT,
+        $attrs
+      ];
+      msg("Found CRISPR - $prod");
+    }
+  }
+  return @gff;
+}
+#----------------------------------------------------------------------
 sub run_infernal {
   my($exe, $fasta, $king, $feat) = @_;
   my $outfile = "$fasta.$king.$feat.tbl";
@@ -1048,6 +1115,7 @@ sub setOptions {
     {OPT=>"ncrna!", VAR=>\$ncrna, DEFAULT=>0, DESC=>"Find ncRNA, disable with --no-ncrna" },
 #    {OPT=>"operon!", VAR=>\$operon, DEFAULT=>1, DESC=>"Identify RNA operons, disable with --no-operon" },
     {OPT=>"mrna!", VAR=>\$mrna, DEFAULT=>0, DESC=>"Identify mRNA coding regions, disable with --no-mrna" },    
+    {OPT=>"crispr!", VAR=>\$crispr, DEFAULT=>0, DESC=>"Find CRISPR arrays, disable with --no-crispr" },
 #    {OPT=>"opdist=i", VAR=>\$opdist, DEFAULT=>200,  DESC=>"Operon clustering threshold" },
     "SPEED",
     {OPT=>"threads=i", VAR=>\$threads, DEFAULT=>1,  DESC=>"CPU cores to use"},

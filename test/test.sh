@@ -123,3 +123,13 @@ barrnap_legacy() {
   run ! $exe --kingdom euk --mrna fun.fa
   [[ "$output" =~ "ERROR" ]]
 }
+@test "CRISPR" {
+  run -0 $exe --quiet --no-rrna --crispr crispr.fa
+  [[ "$output" =~ "${tab}repeat_region${tab}" ]]
+  [[ "$output" =~ "rpt_family=CRISPR" ]]
+  [[ "$output" =~ "rpt_unit_seq=" ]]
+  run ! $exe --kingdom fun --crispr crispr.fa
+  [[ "$output" =~ "ERROR" ]]
+  run ! $exe --kingdom euk --crispr crispr.fa
+  [[ "$output" =~ "ERROR" ]]
+}

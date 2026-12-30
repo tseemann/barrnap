@@ -46,6 +46,7 @@ jobs:
           seqkit version
           bats -v
           make --version | head -n 1
+          (pilercr 2>&1 || true) | grep -m 1 '^pilercr v'
 
       - name: Run BATS suite
         run: bats -T --abort test/test.sh
