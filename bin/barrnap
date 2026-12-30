@@ -47,7 +47,7 @@ my(@Options,
    $legacy, $all,
    $fast, $debug, $gcode,
    $rrna, $trna, $ncrna, $mrna,
-   $operon, , $opdist, $addids, 
+   $operon, $opdist, $addids, 
    $listdb, $updatedb, $dbdir,
    $evalue, $lencutoff, $reject,
    $incseq, $incseqreg, $outseq, 
@@ -259,7 +259,7 @@ sub find_terminators {
   my $ttexe = 'transterm';
   my $termi = "$EXE.$ttexe.out";
   my $coords = "$EXE.$ttexe.coords";
-  my$ttver = transterm_version();
+  my $ttver = transterm_version();
 
   my $geneid = 0;
   my @coord = map { tsv(
@@ -277,7 +277,7 @@ sub find_terminators {
   $datfile->is_file
     or err("Can't locate 'expterm.dat' for $ttexe");
 
-  run_cmd("$ttexe -S -p \Q$datfile\E \Q$FASTA\E \Q$coords\E 1> \Q$termi\E 2> \Q$termi.log\E");
+  run_cmd("$ttexe -S -p \Q$datfile\E \Q$fasta\E \Q$coords\E 1> \Q$termi\E 2> \Q$termi.log\E");
 
   #       0     1     2 3      4      5     6
   #  TERM 19    15310 - 15327  -      F     99     - 12.7 -4.0 |bidir  
@@ -293,7 +293,7 @@ sub find_terminators {
     elsif ($seqid and m/^(\d+)/) {
       $geneid = $1;
     }
-    elsif (m/^\s*TERM\s+/) {
+    elsif (m/^\s*TERM\s+/ and defined $geneid) {
       # FIXME - we need to collate all the hits
       # and choose the best one in each section
       # they are in coord order not in score order
@@ -349,7 +349,6 @@ sub find_genes {
     if ( $orf[ATTR] =~ m/ID=([^;]+)/ ) {
       $idx_of{$1} = $#cds + 1;
     }
-    $orf[ATTR] = "productr=hypothetical protein";
     push @cds, [ @orf ];
   }
 
@@ -622,11 +621,6 @@ sub aragorn_version {
 sub parse_aragorn {
   my($fname, $toolver) = @_;
   $toolver ||= "$EXE:$VERSION";
-  my %PROD = (
-    'tRNA'   => 'trasnfer RNA',
-    'tmRAN'  => 'transfer-meesenger RNA',
-#    'tmRNA*' => 'circularly
-  );
   my @gff;
   #>AL123456
   #54 genes found
@@ -815,7 +809,7 @@ sub update_dbs {
     path($d)->mkpath; # mkdir in later versions
   }
   -d $d or err("Database folder: $d does not exist");
-  -w $d or err("You don't have permissions to modify the database folder: $dbdir");
+  -w $d or err("You don't have permissions to modify the database folder: $d");
   require_exe('make', 'curl', 'seqkit', 'cmfetch', 'cmpress', 'diamond', 'taxonkit', 'mmseqs');
   my $make = "make -j $threads -C \Q$BUILD_DIR\E DBDIR=\Q$d\E";
   run_cmd("$make bigclean");
@@ -962,7 +956,7 @@ sub usage {
     }
   }
   print "HOMEPAGE\n";
-  print "  $URL";
+  print "  $URL\n";
   exit($exitcode);
 }
 
