@@ -120,6 +120,7 @@ run_cmd("seqkit seq $sk_opt -g --min-len 1 -u -w 60 $FASTA.tmp > $FASTA");
 -s $FASTA or err("No sequences found in input");
 run_cmd("rm -f $FASTA.fai"); # for --debug case of tmp=.
 run_cmd("seqkit faidx $sk_opt $FASTA");
+my %SEQLEN = read_fai("$FASTA.fai");
 
 # Loop over the RNA types chosen to scan
 my @gff;
@@ -164,13 +165,25 @@ msg( motd() ); # final traditional witticism
 msg("Done.");
 
 #----------------------------------------------------------------------
+sub read_fai {
+  my($fai) = @_;
+  my %len;
+  for my $line ( path($fai)->lines({chomp=>1}) ) {
+    my($id, $length) = split m/\t/, $line;
+    $len{$id} = $length if defined $id && defined $length;
+  }
+  return %len;
+}
+#----------------------------------------------------------------------
 sub rbs_spacer_length {
   my($s) = @_; # pyrodigal rbs_spacer
+  return 0 unless defined $s;
   return $s =~ m/(\d+)bp/ ? $1 : 0;
 }
 #----------------------------------------------------------------------
 sub rbs_length {
   my($s) = @_; # pyrodigal rbs_motif
+  return 0 unless defined $s;
   return 0 if $s =~ /None/i;
   return $1 if $s =~ /^(\d+)/;
   $s =~ s|^.*/||;
@@ -187,7 +200,7 @@ sub attr_to_hash {
 }
 #----------------------------------------------------------------------
 sub cds_to_mrna {
-  my($cds) = @_;
+  my($cds, $seqlen) = @_;
 
   my $mrna = dclone($cds);
   $mrna->[SOURCE] = "$EXE:$VERSION";
@@ -196,33 +209,37 @@ sub cds_to_mrna {
   $mrna->[PHASE] = $DOT; # no phase for mRNA
 
   my $attr = attr_to_hash( $mrna->[ATTR] );
-  my $rbs_len = rbs_length( $$attr{'rbs_motif'} );
-  my $rlen = $rbs_len + rbs_spacer_length( $$attr{'rbs_spacer'} );
+  my $rbs_len = rbs_length( $attr->{'rbs_motif'} );
+  my $rlen = $rbs_len > 0
+           ? $rbs_len + rbs_spacer_length( $attr->{'rbs_spacer'} )
+           : 0;
   
   if ($mrna->[STRAND] eq '+') {
-    $mrna->[START] -= $rlen;
+    $mrna->[START] = max(1, $mrna->[START] - $rlen);
   } else {
     $mrna->[FINISH] += $rlen;
+    $mrna->[FINISH] = min($seqlen, $mrna->[FINISH]) if defined $seqlen;
   }
   $mrna->[ATTR] = 'product=messenger RNA';
   
-  if ($rlen > 0) {
-    $mrna->[ATTR] .= " with RBS";
-  
+  if ($rbs_len > 0) {
     # add the RBS
     my $rbs = dclone($cds);
     $rbs->[FTYPE] = 'RBS';
     $rbs->[PHASE] = $DOT;
     if ($rbs->[STRAND] eq '+') {
       $rbs->[START] = $mrna->[START];
-      $rbs->[FINISH] = $mrna->[START] + $rbs_len - 1;
+      $rbs->[FINISH] = min($cds->[START] - 1, $mrna->[START] + $rbs_len - 1);
     } else {
-      $rbs->[FINISH] = $mrna->[FINISH] + $rbs_len - 1;
-      $rbs->[START] = $mrna->[FINISH];
+      $rbs->[FINISH] = $mrna->[FINISH];
+      $rbs->[START] = max($cds->[FINISH] + 1, $mrna->[FINISH] - $rbs_len + 1);
     }
-    $rbs->[ATTR] = "product=ribosome binding site "
-                 . $attr->{'rbs_motif'} ;
-    return ($mrna, $rbs);
+    if ($rbs->[START] <= $rbs->[FINISH]) {
+      $mrna->[ATTR] .= " with RBS";
+      $rbs->[ATTR] = "product=ribosome binding site "
+                   . $attr->{'rbs_motif'} ;
+      return ($mrna, $rbs);
+    }
   }
   return ($mrna);
 }
@@ -318,7 +335,7 @@ sub find_genes {
     next if m/^#/;
     my @orf = split m/\t/;
     $orf[SOURCE] =~ s/_v/:/;
-    push @mrna, cds_to_mrna(\@orf);
+    push @mrna, cds_to_mrna(\@orf, $SEQLEN{$orf[SEQ_ID]});
     # keep track of the original
     if ( $orf[ATTR] =~ m/ID=([^;]+)/ ) {
       $idx_of{$1} = $#cds + 1;
