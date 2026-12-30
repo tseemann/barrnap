@@ -639,10 +639,24 @@ sub parse_aragorn {
     }
     else {
       my @x = split ' ', $_;
-      $x[2] =~ m/(c?)\[(\d+),(\d+)\]/ 
+      my($reverse, $begin, $end) = $x[2] =~ m/\A(c?)\[(-?\d+),(-?\d+)\]\z/
         or err("Can not parse $toolver '$_'");
-      my($begin,$end) = ($2,$3);
-      my $strand = $1 ? '-' : '+';
+      my $strand = $reverse ? '-' : '+';
+
+      my $first = max(1, $begin);
+      my $length = defined $seqid ? $SEQLEN{$seqid} : undef;
+      my $last = defined $length ? min($length, $end) : $end;
+      my @partial;
+      if ($first != $begin || $last != $end) {
+        if ($first > $last) {
+          wrn("No in-contig interval for $toolver prediction $x[1] $seqid $x[2]");
+          next;
+        }
+        push @partial, 'partial=true';
+        push @partial, 'start_range=.,1' if $first != $begin;
+        push @partial, "end_range=$length,." if defined $length && $last != $end;
+        wrn("Clipping $toolver prediction $x[1] $seqid $x[2] to $first..$last");
+      }
 
       my $odd=0;
       if ($x[1] =~ m/\*$/) {
@@ -657,16 +671,19 @@ sub parse_aragorn {
                : 'transfer-messenger RNA';
       $prod .= " (non-canonical)" if $odd;
       my $score = $DOT;
+      my $attrs = "Name=$name;product=$prod" . (defined $x[4] ? " $x[4]" : "");
+      $attrs .= ';' . join(';', @partial) if @partial;
 
       push @gff, [
         $seqid, $toolver,
-        $type, $begin, $end,
+        $type, $first, $last,
         $score, $strand,  $DOT,
-        "Name=$name;product=$prod" . (defined $x[4] ? " $x[4]" : "")
+        $attrs
       ];
       msg("Found $name - $prod");
     }
   }
+  close $fh;
   return @gff;
 }
 #----------------------------------------------------------------------
