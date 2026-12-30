@@ -261,13 +261,32 @@ sub find_terminators {
   my $coords = "$EXE.$ttexe.coords";
   my $ttver = transterm_version();
 
-  my $geneid = 0;
-  my @coord = map { tsv(
-    ++$geneid,
-    $_->[STRAND] eq '+' ? $_->[START] : $_->[FINISH],
-    $_->[STRAND] eq '+' ? $_->[FINISH] : $_->[START],
-    $_->[SEQ_ID],
-  ); } @$cds;
+  my $tt_fasta = $fasta;
+  if (grep { $_ < 75 } values %SEQLEN) {
+    $tt_fasta = "$EXE.$ttexe.fasta";
+    wrn("Filtering out sequences < 75 bp for $ttexe");
+    run_cmd("seqkit seq $sk_opt -m 75 \Q$fasta\E > \Q$tt_fasta\E");
+    if (! -s $tt_fasta) {
+      wrn("Skipping terminator search - no sequences >= 75 bp");
+      return;
+    }
+  }
+
+  my @coord;
+  for my $i (0 .. $#$cds) {
+    my $c = $cds->[$i];
+    next if defined $SEQLEN{$c->[SEQ_ID]} && $SEQLEN{$c->[SEQ_ID]} < 75;
+    push @coord, tsv(
+      $i + 1,
+      $c->[STRAND] eq '+' ? $c->[START] : $c->[FINISH],
+      $c->[STRAND] eq '+' ? $c->[FINISH] : $c->[START],
+      $c->[SEQ_ID],
+    );
+  }
+  if (!@coord) {
+    wrn("Skipping terminator search - no CDS on sequences >= 75 bp");
+    return;
+  }
   path($coords)->spew(\@coord);
   
   my $datfile = path(which($ttexe))
@@ -277,7 +296,12 @@ sub find_terminators {
   $datfile->is_file
     or err("Can't locate 'expterm.dat' for $ttexe");
 
-  run_cmd("$ttexe -S -p \Q$datfile\E \Q$fasta\E \Q$coords\E 1> \Q$termi\E 2> \Q$termi.log\E");
+  my $cmd = "$ttexe -S -p \Q$datfile\E \Q$tt_fasta\E \Q$coords\E 1> \Q$termi\E 2> \Q$termi.log\E";
+  msg("Running: $cmd");
+  if (system($cmd) != 0) {
+    my $log = -r "$termi.log" ? path("$termi.log")->slurp : '';
+    err("Could not run: $cmd\n$log");
+  }
 
   #       0     1     2 3      4      5     6
   #  TERM 19    15310 - 15327  -      F     99     - 12.7 -4.0 |bidir  
@@ -285,7 +309,7 @@ sub find_terminators {
   my @term;
   my %term;
   my $seqid;
-  $geneid = undef;
+  my $geneid;
   foreach ( path($termi)->lines({chomp=>1}) ) {
     if (m/^SEQUENCE\s+(\S+)/) {
       $seqid = $1;
