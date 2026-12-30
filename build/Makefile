@@ -18,13 +18,13 @@ SHELL := bash
 GUNZIP := gzip -d -c 
 RM := rm -f -v
 CP := cp -f -v
-CURL := curl -L
+CURL := curl -L --retry 5 --retry-delay 5 --retry-all-errors
 
 MODELS := $(foreach K,$(KINGS),$(foreach C,$(CLASSES),$(K).$(C)))
 CMS := $(patsubst %,%.cm,$(MODELS))
 DMNDS := $(patsubst %,%.dmnd,$(DMND_KINGS))
 
-CMDB_URL := "http://ftp.ebi.ac.uk/pub/databases/Rfam/CURRENT/Rfam.cm.gz"
+CMDB_URL := "https://ftp.ebi.ac.uk/pub/databases/Rfam/CURRENT/Rfam.cm.gz"
 CMDB := Rfam
 
 SPROT_URL := "https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/complete/uniprot_sprot.fasta.gz"
