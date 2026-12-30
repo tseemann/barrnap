@@ -473,7 +473,7 @@ sub find_operons {
   print_gff($fh, $feats, 0, 0);
   my $inf = "$EXE.operon.bed";
   run_cmd("bedtools merge -s -d $opdist -i \Q$outf\E" 
-         ." -c 3 -o count,collapse -delim '-'"
+         ." -c 3,3,7 -o count,collapse,distinct -delim '-'"
          ." > \Q$inf\E");
   open my $BED, '<', $inf;
   while (<$BED>) {
@@ -482,7 +482,8 @@ sub find_operons {
     next unless $bed[3] > 1; # not singletons
     # this makes tRNA-only operons too.
     my $name = $bed[4] =~ /rRNA/ ? 'rRNA' : 'tRNA';
-    my($b,$e,$s) = bed2gff_coords($bed[1],$bed[2]);
+    my($b, $e) = ($bed[1] + 1, $bed[2]);
+    my $s = $bed[5] || '+';
     push @operons, [
       $bed[0],
       "$EXE:$VERSION",
@@ -491,6 +492,7 @@ sub find_operons {
       "Name=$name operon;product=$name operon: $bed[4]"
     ];
   }
+  close $BED;
   return @operons;
 }
 #----------------------------------------------------------------------
