@@ -7,6 +7,7 @@ use File::Which qw"which";
 use List::Util qw"min max";
 use List::MoreUtils qw"uniq minmax";
 use File::Spec; # still need for devnull()
+use File::Glob qw"bsd_glob";
 use Data::Dumper;
 use Storable qw"dclone";
 use FindBin;
@@ -998,11 +999,11 @@ sub enumerate_dbs {
   my($dir) = @_;
   $dir // err("Can't enumerate undefined folder");
   my $db = {};
-  for my $cm (glob("$dir/*/*.cm")) {
+  for my $cm (bsd_glob("$dir/*/*.cm")) {
     $cm =~ m=(\w+)\.(\w+)\.cm$= or err("Bad CM model: $cm");
     $db->{$1}{$2} = $cm;
   }
-  for my $dmnd (glob("$dir/*/*.dmnd")) {
+  for my $dmnd (bsd_glob("$dir/*/*.dmnd")) {
     $dmnd =~ m=(\w+)\.dmnd$= or err("Bad DMND model: $dmnd");
     $db->{$1}{'CDS'} = $dmnd;
   }
