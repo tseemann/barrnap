@@ -81,6 +81,7 @@ exists $KINGDOM{$kingdom} or
 if ($gcode eq 'auto' or not $gcode) {
   $gcode = $GCODE{$kingdom};
 }
+($gcode =~ m/^\d+$/ && $gcode > 0) or err("Invalid --gcode '$gcode'");
 msg("Using genetic code table $gcode");
 
 msg("This is $EXE $VERSION by $AUTHOR");
