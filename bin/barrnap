@@ -778,10 +778,56 @@ sub run_infernal {
   return $outfile;
 }
 #----------------------------------------------------------------------
+sub resolve_overlaps {
+  my($hits) = @_;
+  my @sorted = sort {
+    ($b->{bitscore} <=> $a->{bitscore})
+      || ($a->{evalue} <=> $b->{evalue})
+      || (($b->{gff}[FINISH] - $b->{gff}[START]) <=> ($a->{gff}[FINISH] - $a->{gff}[START]))
+  } @$hits;
+
+  my %kept_by_key;
+  my @kept;
+  for my $h (@sorted) {
+    my $g = $h->{gff};
+    my $key = "$g->[SEQ_ID]\t$g->[STRAND]";
+    my($b1, $e1) = ($g->[START], $g->[FINISH]);
+    my $len1 = $e1 - $b1 + 1;
+    my $clashed = 0;
+
+    for my $k (@{ $kept_by_key{$key} // [] }) {
+      my $kg = $k->{gff};
+      my $ov = min($e1, $kg->[FINISH]) - max($b1, $kg->[START]) + 1;
+      next if $ov <= 0;
+
+      # Do not suppress eukaryotic 5.8S (RF00002) if 28S (RF02543) extends over it
+      if (($h->{model_acc} eq 'RF00002' && $k->{model_acc} eq 'RF02543')
+       || ($h->{model_acc} eq 'RF02543' && $k->{model_acc} eq 'RF00002')) {
+        next;
+      }
+
+      my $len2 = $kg->[FINISH] - $kg->[START] + 1;
+      if ($ov / min($len1, $len2) >= 0.5) {
+        dbg(sprintf "Dropping overlapping %s (%s:%d-%d, bits=%.1f) in favour of %s (%d-%d, bits=%.1f)",
+          $h->{model_acc}, $g->[SEQ_ID], $b1, $e1, $h->{bitscore},
+          $k->{model_acc}, $kg->[START], $kg->[FINISH], $k->{bitscore});
+        $clashed = 1;
+        last;
+      }
+    }
+
+    if (!$clashed) {
+      push @{ $kept_by_key{$key} }, $h;
+      push @kept, $h;
+    }
+  }
+  return @kept;
+}
+#----------------------------------------------------------------------
 sub parse_infernal {
   my($exe, $fname, $ftype) = @_;
   my $toolver = "$EXE:$VERSION"; # will override later
-  my @gff;
+  my @hits;
   foreach ( path($fname)->lines({chomp=>1}) ) {
     # # Version:         1.1.5 (Sep 2023)
     if (m/Version:\s+([\d\.]+)/) {
@@ -798,7 +844,9 @@ sub parse_infernal {
     my($begin,$end) = minmax($x[7], $x[8]);
     my $trunc = $x[10] // 'no';
     my $prod = join( ' ', @x[17..$#x] );
+    my $bitscore = (defined $x[14] && $x[14] =~ m/^-?[\d\.]+(?:[eE][+-]?\d+)?$/) ? $x[14] : 0;
     my $score = $x[15] // $DOT;
+    my $evalue_num = ($score =~ m/^-?[\d\.]+(?:[eE][+-]?\d+)?$/) ? $score : 1e9;
 
     # label = $seqid  $seqacc  $model   $model_acc
     # rRNA  = E.coli  -        5S_rRNA  RF00001
@@ -828,21 +876,31 @@ sub parse_infernal {
       $partial_attr = ';partial=true';
     }
 
-    msg("Found $ftype - $prod"); 
-
-    push @gff, [
-      $seq_id, 
-      $DOT, # will patch in true version at end
-      $ftype,
-      $begin, $end, $score, $strand,$DOT, 
-        $names
-       .";Dbxref=Rfam:$model_acc"
-       .";product=" . gff_escape($prod)
-       .$partial_attr
-    ];
+    push @hits, {
+      bitscore  => $bitscore,
+      evalue    => $evalue_num,
+      model_acc => $model_acc,
+      prod      => $prod,
+      gff       => [
+        $seq_id, 
+        $DOT, # will patch in true version at end
+        $ftype,
+        $begin, $end, $score, $strand,$DOT, 
+          $names
+         .";Dbxref=Rfam:$model_acc"
+         .";product=" . gff_escape($prod)
+         .$partial_attr
+      ],
+    };
   }
-  # fill in the tool version (came after features)
-  map { $_->[1] = $toolver } @gff;
+  # resolve overlapping competing hits, keeping highest-scoring model per locus
+  my @kept = resolve_overlaps(\@hits);
+  my @gff;
+  for my $h (@kept) {
+    $h->{gff}[SOURCE] = $toolver;
+    msg("Found $ftype - $h->{prod}");
+    push @gff, $h->{gff};
+  }
   return @gff;
 }
 #----------------------------------------------------------------------
