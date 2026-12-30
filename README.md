@@ -88,7 +88,7 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 
 ### Search
 * `--kingdom` is the database to use: Bacteria:`bac`, Archaea:`arc`, Fungi:`fun`
-* `--all` only does rRNA scan, like versions < 1.0 did.
+* `--all` enables all RNA scans (`--rrna`, `--trna`, `--ncrna`, `--mrna`)
 * `--no-rrna` disables rRNA scan
 * `--trna` enables tRNA scan
 * `--ncrna` enables ncRNA scan
@@ -117,10 +117,8 @@ AAGGAATTAGAATATTGACTAGATAGGTTCTAATGGGAATCAGCCATTGGAGGTAACGGG
 * I no longer use nucleotide HMMs and local alignment.
   To get that behaviour use `--fast`.
 * The `mito` model is gone, the `fun` model is in.
-* The `--reject` and `--lencutoff` parameters are
-  ignored now, as we use global CMs now.
+* The `--reject` and `--lencutoff` parameters are no longer supported, as we use global CMs now.
 * SILVA is no longer used, all models are from Rfam.
-* The `--reject` and `--lencutoff` parameters are no longer supported
 
 ### Can I use Barrnap instead of Prokka ?
 
