@@ -436,6 +436,10 @@ sub find_genes {
     }
     push @cds, [ @orf ];
   }
+  if (!@cds || ! -s $faa) {
+    wrn("No CDS found by pyrodigal");
+    return;
+  }
 
   # map pyrodigal FASTA IDs (e.g. >contig_1 # ... # ID=1_1;...) to @cds index
   my $faa_idx = 0;
