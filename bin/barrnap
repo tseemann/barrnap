@@ -327,6 +327,20 @@ sub find_genes {
     push @cds, [ @orf ];
   }
 
+  # map pyrodigal FASTA IDs (e.g. >contig_1 # ... # ID=1_1;...) to @cds index
+  my $faa_idx = 0;
+  foreach ( path($faa)->lines({chomp=>1}) ) {
+    next unless m/^>(\S+)/;
+    my $qid = $1;
+    if ( m/\bID=([^;\s]+)/ && exists $idx_of{$1} ) {
+      $idx_of{$qid} = $idx_of{$1};
+    }
+    elsif ( $faa_idx <= $#cds ) {
+      $idx_of{$qid} = $faa_idx;
+    }
+    $faa_idx++;
+  }
+
   my @term = find_terminators($fasta, \@cds);
   
   # make a CDS for each mRNA
@@ -355,7 +369,12 @@ sub find_genes {
   foreach ( path($bls)->lines({chomp=>1}) ) {
     #dbg("DIAMOND: $_");
     my($qid,$score,$stitle) = split m/\t/;
-    my $c = $cds[ $idx_of{$qid} ];
+    my $idx = $idx_of{$qid};
+    if (!defined $idx) {
+      wrn("Unknown DIAMOND query ID '$qid' - skipping");
+      next;
+    }
+    my $c = $cds[$idx];
     my($acc,$prod) = split ' ', $stitle, 2;
     $prod =~ s/\s+$//; # why is there space at end?
     my $name = '';
@@ -381,7 +400,12 @@ sub find_genes {
   for my $zp ( path($zig)->lines({chomp=>1}) ) {
     #dbd("ZIGGYPEP=$zp");
     my($qid,$len,$pep) = split m/\t/, $zp;
-    my $sp = dclone( $cds[ $idx_of{$qid} ] );
+    my $idx = $idx_of{$qid};
+    if (!defined $idx) {
+      wrn("Unknown ziggypep query ID '$qid' - skipping");
+      next;
+    }
+    my $sp = dclone( $cds[$idx] );
     #dmp($sp);
     $sp->[SOURCE] = "ziggypep:$zp_ver";
     $sp->[FTYPE] = 'sig_pep';
